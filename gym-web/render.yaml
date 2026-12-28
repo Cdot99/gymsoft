@@ -5,6 +5,7 @@ services:
   - type: web
     name: gym-app
     runtime: node
+    rootDir: gym-web
     plan: free
     buildCommand: npm install && npx prisma generate
     startCommand: npm start
