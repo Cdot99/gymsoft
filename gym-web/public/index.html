@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GymOS</title><link rel="stylesheet" href="style.css">
+<h1>GymOS</h1>
+<form id="login"><input name="phone" placeholder="Phone, e.g. +255..." required><input name="password" type="password" placeholder="Password" required><button>Log in</button></form>
+<main id="app" hidden>
+<section id="stats"></section>
+<section><h2>Check in</h2><div id="reader"></div><button id="scan">Scan QR with camera</button>
+<form id="checkin"><input name="value" placeholder="Or type member number" required><button>Check in</button></form></section>
+<section><h2>New member</h2><form id="add"><input name="fullName" placeholder="Full name" required><input name="phone" placeholder="Phone" required><button>Register</button></form></section>
+<section><h2>New plan</h2><form id="plan"><input name="name" placeholder="Name, e.g. Monthly" required><input name="priceTzs" type="number" placeholder="Price (TZS)" required><input name="days" type="number" placeholder="Days" required><button>Add plan</button></form></section>
+<section><h2>Payment or login reset</h2><form id="pay"><select name="memberId" id="members"></select><select name="planId" id="plans"></select>
+<select name="method"><option>CASH</option><option>MPESA</option><option>AIRTEL</option><option>MIXX</option><option>HALOPESA</option><option>BANK</option><option>CARD</option></select>
+<button value="pay">Record payment received</button><button value="reset">New activation code</button></form></section>
+<section><h2>Members</h2><div id="list"></div></section>
+<button onclick="logout()">Log out</button>
+</main>
+<script>const KEY="staff"</script><script src="common.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+const showCode = (r) => alert(`Give the member:\nNumber: ${r.memberNo}\nActivation code: ${r.code}\nSite: ${location.origin}/member.html`);
+const checkIn = async (value) => alert("Checked in: " + (await api("staff/checkin", { value })).name);
+async function load() {
+  const d = await api("staff/data");
+  $("stats").textContent = `${d.members.length} members · ${d.visits} check-ins today · TZS ${d.revenue.toLocaleString()} this month`;
+  $("members").replaceChildren(...d.members.map((m) => new Option(`${m.fullName} (${m.memberNo})`, m.id)));
+  $("plans").replaceChildren(...d.plans.map((p) => new Option(`${p.name}: TZS ${p.priceTzs}`, p.id)));
+  $("list").replaceChildren();
+  for (const m of d.members) {
+    const s = m.subscriptions[0];
+    line($("list"), `${m.fullName} · ${m.memberNo} · ${m.phone} · ${s ? (new Date(s.endsAt) > new Date() ? "active until " : "expired ") + day(s.endsAt) : "no plan"}`);
+  }
+}
+onSubmit("login", async (f) => signIn((await api("staff/login", f)).token));
+onSubmit("checkin", async (f) => { await checkIn(f.value); await load(); });
+onSubmit("add", async (f) => { showCode(await api("staff/members", f)); await load(); });
+onSubmit("plan", async (f) => { await api("staff/plans", f); await load(); });
+onSubmit("pay", async (f, action) => {
+  if (action === "reset") return showCode(await api("staff/reset", f));
+  if (!confirm("Money received?")) return;
+  await api("staff/pay", f); await load();
+});
+$("scan").onclick = () => {
+  const scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 220 });
+  scanner.render(async (value) => {
+    await scanner.clear();
+    try { await checkIn(value); await load(); } catch (e) { alert(e.message); }
+  });
+};
+if (token) { $("login").hidden = true; $("app").hidden = false; load().catch((e) => alert(e.message)); }
+</script>

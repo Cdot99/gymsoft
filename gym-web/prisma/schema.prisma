@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+model Owner {
+  id             String @id @default(cuid())
+  organizationId String @default(cuid())
+  phone          String @unique
+  passwordHash   String
+}
+model Member {
+  id             String         @id @default(cuid())
+  organizationId String
+  memberNo       String         @unique
+  fullName       String
+  phone          String
+  passwordHash   String?
+  codeHash       String?
+  subscriptions  Subscription[]
+  attendance     Attendance[]
+  @@unique([organizationId, phone])
+}
+model Plan {
+  id             String @id @default(cuid())
+  organizationId String
+  name           String
+  priceTzs       Int
+  days           Int
+}
+model Subscription {
+  id        String   @id @default(cuid())
+  memberId  String
+  planName  String
+  priceTzs  Int
+  method    String
+  startsAt  DateTime
+  endsAt    DateTime
+  createdAt DateTime @default(now())
+  member    Member   @relation(fields: [memberId], references: [id])
+}
+model Attendance {
+  id       String   @id @default(cuid())
+  memberId String
+  at       DateTime @default(now())
+  member   Member   @relation(fields: [memberId], references: [id])
+}
+model Session {
+  tokenHash String   @id
+  kind      String
+  subjectId String
+  expiresAt DateTime
+}

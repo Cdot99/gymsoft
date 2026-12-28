@@ -1,0 +1,7 @@
+:root{color-scheme:light dark;--a:#0f9d68}
+body{font:16px system-ui,sans-serif;max-width:640px;margin:auto;padding:16px}
+section{border:1px solid #8884;border-radius:12px;padding:16px;margin:12px 0}
+input,select,button{font:inherit;padding:10px;margin:4px 0;width:100%;box-sizing:border-box;border-radius:8px;border:1px solid #8886}
+button{background:var(--a);color:#fff;border:0;cursor:pointer}
+#qr{background:#fff;padding:16px;width:max-content;margin:auto}
+[hidden]{display:none}

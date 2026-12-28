@@ -1,0 +1,11 @@
+{
+  "name": "gym-web",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": { "start": "prisma db push && node server.js" },
+  "dependencies": {
+    "@prisma/client": "^6.0.0", "prisma": "^6.0.0", "bcryptjs": "^3.0.0",
+    "express": "^5.0.0", "express-rate-limit": "^7.0.0"
+  }
+}

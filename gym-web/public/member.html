@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GymMember</title><link rel="stylesheet" href="style.css">
+<h1>GymMember</h1>
+<div id="guest">
+<form id="login"><input name="memberNo" placeholder="Member number" required><input name="password" type="password" placeholder="Password" required><button>Log in</button></form>
+<section><h2>First time?</h2><form id="activate"><input name="memberNo" placeholder="Member number" required><input name="code" placeholder="Activation code" required><input name="password" type="password" minlength="8" placeholder="Choose a password (8+)" required><button>Activate</button></form></section>
+</div>
+<main id="app" hidden>
+<section><h2 id="name"></h2><p id="status"></p><div id="qr"></div></section>
+<section><h2>Payments</h2><div id="subs"></div></section>
+<section><h2>Visits</h2><div id="visits"></div></section>
+<button onclick="logout()">Log out</button>
+</main>
+<script>const KEY="member"</script><script src="common.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+async function load() {
+  const d = await api("member/me"), now = new Date();
+  const current = d.subscriptions.find((s) => new Date(s.startsAt) <= now && new Date(s.endsAt) > now);
+  $("name").textContent = `${d.fullName} · ${d.memberNo}`;
+  $("status").textContent = current ? `ACTIVE: ${current.planName}, paid up to ${day(d.subscriptions[0].endsAt)}` : "NOT ACTIVE. Please renew at reception.";
+  $("qr").replaceChildren(); new QRCode($("qr"), { text: d.qr, width: 220, height: 220 });
+  $("subs").replaceChildren(); d.subscriptions.forEach((s) => line($("subs"), `${s.planName} · TZS ${s.priceTzs} · ${s.method} · until ${day(s.endsAt)}`));
+  $("visits").replaceChildren(); d.attendance.forEach((a) => line($("visits"), new Date(a.at).toLocaleString("en-GB")));
+}
+onSubmit("login", async (f) => signIn((await api("member/login", f)).token));
+onSubmit("activate", async (f) => { await api("member/activate", f); alert("Done. Now log in."); });
+if (token) { $("guest").hidden = true; $("app").hidden = false; load().catch((e) => alert(e.message)); setInterval(() => load().catch(() => {}), 30000); }
+</script>
