@@ -1,4 +1,5 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>gymsoft | Staff</title><link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
+<style>td button{width:auto;margin:0 6px 0 0;padding:6px 12px}td .del{background:var(--red)}</style>
 <div id="toast" hidden></div>
 <div class="auth" id="guest"><div class="brand"><img src="logo.svg" alt="">gymsoft</div>
 <form class="box" id="login"><h2>Staff log in</h2><input name="phone" placeholder="Phone, e.g. +255..." required><input name="password" type="password" placeholder="Password" required><button class="go">Log in</button></form></div>
@@ -23,11 +24,28 @@ const showCode = (r) => alert(`Give the member:\nPhone: ${r.phone}\nActivation c
 const checkIn = async (value) => { toast("Checked in: " + (await api("staff/checkin", { value })).name); await load(); };
 const ends = (m) => m.subscriptions[0] && new Date(m.subscriptions[0].endsAt);
 const status = (m) => !ends(m) ? el("span", "No plan", "pill bad") : ends(m) > new Date() ? el("span", "Active", "pill") : el("span", "Expired", "pill bad");
+function actions(m) {
+  const box = el("div", ""), edit = el("button", "Edit"), del = el("button", "Delete", "del");
+  const run = async (path, body, done) => {
+    try { await api(path, body); toast(done); await load(); } catch (e) { alert(e.message); }
+  };
+  edit.onclick = () => {
+    const fullName = prompt("Full name", m.fullName); if (fullName === null) return;
+    const phone = prompt("Phone", m.phone); if (phone === null) return;
+    run("staff/edit", { memberId: m.id, fullName, phone }, "Member updated");
+  };
+  del.onclick = () => {
+    if (confirm(`Delete ${m.fullName}? Their payments and visits are erased too. This cannot be undone.`))
+      run("staff/delete", { memberId: m.id }, "Member deleted");
+  };
+  box.append(edit, del);
+  return box;
+}
 function showMembers() {
   const q = $("search").value.toLowerCase();
-  table("list", ["Name", "Number", "Phone", "Status", "Ends"],
+  table("list", ["Name", "Number", "Phone", "Status", "Ends", "Actions"],
     data.members.filter((m) => `${m.fullName} ${m.memberNo} ${m.phone}`.toLowerCase().includes(q))
-      .map((m) => [m.fullName, m.memberNo, m.phone, status(m), ends(m) ? day(ends(m)) : ""]), "No members found.");
+      .map((m) => [m.fullName, m.memberNo, m.phone, status(m), ends(m) ? day(ends(m)) : "", actions(m)]), "No members found.");
 }
 async function load() {
   data = await api("staff/data");

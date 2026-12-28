@@ -94,6 +94,24 @@ app.post("/api/staff/reset", staff, async (req, res) => {
   ]);
   res.json({ phone: m.phone, code });
 });
+app.post("/api/staff/edit", staff, async (req, res) => {
+  const m = await ownMember(res, req.body?.memberId);
+  const phone = phoneOf(req.body.phone);
+  const clash = await db.member.findFirst({ where: { id: { not: m.id }, phone: { endsWith: phone.slice(-9) } } });
+  if (clash) fail(400, "Another member already uses that phone");
+  await db.member.update({ where: { id: m.id }, data: { fullName: text(req.body.fullName, 2), phone } });
+  res.json({ ok: true });
+});
+app.post("/api/staff/delete", staff, async (req, res) => {
+  const { id } = await ownMember(res, req.body?.memberId);
+  await db.$transaction([
+    db.attendance.deleteMany({ where: { memberId: id } }),
+    db.subscription.deleteMany({ where: { memberId: id } }),
+    db.session.deleteMany({ where: { kind: "member", subjectId: id } }),
+    db.member.delete({ where: { id } }),
+  ]);
+  res.json({ ok: true });
+});
 app.post("/api/staff/pay", staff, async (req, res) => {
   const m = await ownMember(res, req.body?.memberId);
   const plan = (await db.plan.findFirst({ where: { id: text(req.body.planId), organizationId: m.organizationId } })) ?? fail(404, "Plan not found");
