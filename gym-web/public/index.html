@@ -1,49 +1,60 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GymOS</title><link rel="stylesheet" href="style.css">
-<h1>GymOS</h1>
-<form id="login"><input name="phone" placeholder="Phone, e.g. +255..." required><input name="password" type="password" placeholder="Password" required><button>Log in</button></form>
-<main id="app" hidden>
-<section id="stats"></section>
-<section><h2>Check in</h2><div id="reader"></div><button id="scan">Scan QR with camera</button>
-<form id="checkin"><input name="value" placeholder="Or type member number" required><button>Check in</button></form></section>
-<section><h2>New member</h2><form id="add"><input name="fullName" placeholder="Full name" required><input name="phone" placeholder="Phone" required><button>Register</button></form></section>
-<section><h2>New plan</h2><form id="plan"><input name="name" placeholder="Name, e.g. Monthly" required><input name="priceTzs" type="number" placeholder="Price (TZS)" required><input name="days" type="number" placeholder="Days" required><button>Add plan</button></form></section>
-<section><h2>Payment or login reset</h2><form id="pay"><select name="memberId" id="members"></select><select name="planId" id="plans"></select>
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>gymsoft | Staff</title><link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
+<div id="toast" hidden></div>
+<div class="auth" id="guest"><div class="brand"><img src="logo.svg" alt="">gymsoft</div>
+<form class="box" id="login"><h2>Staff log in</h2><input name="phone" placeholder="Phone, e.g. +255..." required><input name="password" type="password" placeholder="Password" required><button class="go">Log in</button></form></div>
+<div class="shell" id="app" hidden>
+<nav><div class="brand"><img src="logo.svg" alt="">gymsoft</div>
+<button data-tab="home" class="on">Overview</button><button data-tab="door">Check in</button><button data-tab="members">Members</button><button data-tab="pay">Payments</button><button data-tab="plans">Plans</button><button onclick="logout()">Log out</button></nav>
+<main>
+<div data-panel="home"><h2>Overview</h2><div class="stats" id="stats"></div><div class="box"><h2>Due for renewal</h2><div class="scroll" id="due"></div></div></div>
+<div data-panel="door" hidden><div class="box"><h2>Check in</h2><div id="reader"></div><button id="scan" class="go">Scan member QR</button><form id="checkin"><input name="value" placeholder="Or type member number" required><button>Check in</button></form></div></div>
+<div data-panel="members" hidden><div class="box"><h2>Register a member</h2><form id="add"><input name="fullName" placeholder="Full name" required><input name="phone" placeholder="Phone" required><button class="go">Register member</button></form></div>
+<div class="box"><h2>Members</h2><input id="search" placeholder="Search name, number or phone"><div class="scroll" id="list"></div></div></div>
+<div data-panel="pay" hidden><form class="box" id="pay"><h2>Record a payment</h2><select name="memberId" id="members"></select><select name="planId" id="plans"></select>
 <select name="method"><option>CASH</option><option>MPESA</option><option>AIRTEL</option><option>MIXX</option><option>HALOPESA</option><option>BANK</option><option>CARD</option></select>
-<button value="pay">Record payment received</button><button value="reset">New activation code</button></form></section>
-<section><h2>Members</h2><div id="list"></div></section>
-<button onclick="logout()">Log out</button>
-</main>
+<button class="go" value="pay">Record payment</button><button value="reset">New activation code for this member</button></form></div>
+<div data-panel="plans" hidden><div class="box"><h2>Plans</h2><div class="scroll" id="planlist"></div></div><form class="box" id="plan"><h2>Add a plan</h2><input name="name" placeholder="Name, e.g. Monthly" required><input name="priceTzs" type="number" placeholder="Price (TZS)" required><input name="days" type="number" placeholder="Days" required><button class="go">Add plan</button></form></div>
+</main></div>
 <script>const KEY="staff"</script><script src="common.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script>
+let data;
 const showCode = (r) => alert(`Give the member:\nNumber: ${r.memberNo}\nActivation code: ${r.code}\nSite: ${location.origin}/member.html`);
-const checkIn = async (value) => alert("Checked in: " + (await api("staff/checkin", { value })).name);
-async function load() {
-  const d = await api("staff/data");
-  $("stats").textContent = `${d.members.length} members · ${d.visits} check-ins today · TZS ${d.revenue.toLocaleString()} this month`;
-  $("members").replaceChildren(...d.members.map((m) => new Option(`${m.fullName} (${m.memberNo})`, m.id)));
-  $("plans").replaceChildren(...d.plans.map((p) => new Option(`${p.name}: TZS ${p.priceTzs}`, p.id)));
-  $("list").replaceChildren();
-  for (const m of d.members) {
-    const s = m.subscriptions[0];
-    line($("list"), `${m.fullName} · ${m.memberNo} · ${m.phone} · ${s ? (new Date(s.endsAt) > new Date() ? "active until " : "expired ") + day(s.endsAt) : "no plan"}`);
-  }
+const checkIn = async (value) => { toast("Checked in: " + (await api("staff/checkin", { value })).name); await load(); };
+const ends = (m) => m.subscriptions[0] && new Date(m.subscriptions[0].endsAt);
+const status = (m) => !ends(m) ? el("span", "No plan", "pill bad") : ends(m) > new Date() ? el("span", "Active", "pill") : el("span", "Expired", "pill bad");
+function showMembers() {
+  const q = $("search").value.toLowerCase();
+  table("list", ["Name", "Number", "Phone", "Status", "Ends"],
+    data.members.filter((m) => `${m.fullName} ${m.memberNo} ${m.phone}`.toLowerCase().includes(q))
+      .map((m) => [m.fullName, m.memberNo, m.phone, status(m), ends(m) ? day(ends(m)) : ""]), "No members found.");
 }
+async function load() {
+  data = await api("staff/data");
+  const { members, plans, visits, revenue } = data;
+  $("stats").replaceChildren(...[["Members", members.length], ["Active", members.filter((m) => ends(m) > new Date()).length], ["Check-ins today", visits], ["TZS this month", revenue.toLocaleString()]].map(([label, n]) => {
+    const box = el("div", "", "stat"); box.append(el("div", n, "num"), el("span", label)); return box;
+  }));
+  const soon = Date.now() + 7 * 86400000;
+  table("due", ["Name", "Phone", "Status", "Ends"], members.filter((m) => ends(m) && ends(m) < soon).map((m) => [m.fullName, m.phone, status(m), day(ends(m))]), "No renewals due in the next 7 days.");
+  $("members").replaceChildren(...members.map((m) => new Option(`${m.fullName} (${m.memberNo})`, m.id)));
+  $("plans").replaceChildren(...plans.map((p) => new Option(`${p.name}: TZS ${p.priceTzs.toLocaleString()}`, p.id)));
+  table("planlist", ["Plan", "Price (TZS)", "Days"], plans.map((p) => [p.name, p.priceTzs.toLocaleString(), p.days]), "No plans yet. Add your first one below.");
+  showMembers();
+}
+$("search").oninput = showMembers;
 onSubmit("login", async (f) => signIn((await api("staff/login", f)).token));
-onSubmit("checkin", async (f) => { await checkIn(f.value); await load(); });
+onSubmit("checkin", (f) => checkIn(f.value));
 onSubmit("add", async (f) => { showCode(await api("staff/members", f)); await load(); });
-onSubmit("plan", async (f) => { await api("staff/plans", f); await load(); });
+onSubmit("plan", async (f) => { await api("staff/plans", f); toast("Plan added"); await load(); });
 onSubmit("pay", async (f, action) => {
   if (action === "reset") return showCode(await api("staff/reset", f));
   if (!confirm("Money received?")) return;
-  await api("staff/pay", f); await load();
+  await api("staff/pay", f); toast("Payment recorded"); await load();
 });
 $("scan").onclick = () => {
   const scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 220 });
-  scanner.render(async (value) => {
-    await scanner.clear();
-    try { await checkIn(value); await load(); } catch (e) { alert(e.message); }
-  });
+  scanner.render(async (value) => { await scanner.clear(); try { await checkIn(value); } catch (e) { alert(e.message); } });
 };
-if (token) { $("login").hidden = true; $("app").hidden = false; load().catch((e) => alert(e.message)); }
+if (token) { $("guest").hidden = true; $("app").hidden = false; load().catch((e) => alert(e.message)); }
 </script>

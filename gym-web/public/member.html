@@ -1,28 +1,26 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GymMember</title><link rel="stylesheet" href="style.css">
-<h1>GymMember</h1>
-<div id="guest">
-<form id="login"><input name="memberNo" placeholder="Member number" required><input name="password" type="password" placeholder="Password" required><button>Log in</button></form>
-<section><h2>First time?</h2><form id="activate"><input name="memberNo" placeholder="Member number" required><input name="code" placeholder="Activation code" required><input name="password" type="password" minlength="8" placeholder="Choose a password (8+)" required><button>Activate</button></form></section>
-</div>
-<main id="app" hidden>
-<section><h2 id="name"></h2><p id="status"></p><div id="qr"></div></section>
-<section><h2>Payments</h2><div id="subs"></div></section>
-<section><h2>Visits</h2><div id="visits"></div></section>
-<button onclick="logout()">Log out</button>
-</main>
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>gymsoft | Member</title><link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
+<div class="auth" id="guest"><div class="brand"><img src="logo.svg" alt="">gymsoft</div>
+<form class="box" id="login"><h2>Member log in</h2><input name="memberNo" placeholder="Member number" required><input name="password" type="password" placeholder="Password" required><button class="go">Log in</button></form>
+<form class="box" id="activate"><h2>First time here?</h2><input name="memberNo" placeholder="Member number" required><input name="code" placeholder="Activation code" required><input name="password" type="password" minlength="8" placeholder="Choose a password (8+)" required><button>Activate account</button></form></div>
+<div class="phone" id="app" hidden><div class="brand"><img src="logo.svg" alt="">gymsoft</div>
+<div data-panel="card"><div class="pass"><h2 id="name"></h2><div id="no"></div><div class="num" id="left"></div><div id="status"></div><div id="qr"></div></div></div>
+<div data-panel="pay" class="box" hidden><h2>Payments</h2><div class="scroll" id="subs"></div></div>
+<div data-panel="visits" class="box" hidden><h2>Recent visits</h2><div class="scroll" id="visits"></div></div>
+<nav class="bar"><button data-tab="card" class="on">My card</button><button data-tab="pay">Payments</button><button data-tab="visits">Visits</button><button onclick="logout()">Log out</button></nav></div>
 <script>const KEY="member"</script><script src="common.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 async function load() {
   const d = await api("member/me"), now = new Date();
   const current = d.subscriptions.find((s) => new Date(s.startsAt) <= now && new Date(s.endsAt) > now);
-  $("name").textContent = `${d.fullName} · ${d.memberNo}`;
-  $("status").textContent = current ? `ACTIVE: ${current.planName}, paid up to ${day(d.subscriptions[0].endsAt)}` : "NOT ACTIVE. Please renew at reception.";
-  $("qr").replaceChildren(); new QRCode($("qr"), { text: d.qr, width: 220, height: 220 });
-  $("subs").replaceChildren(); d.subscriptions.forEach((s) => line($("subs"), `${s.planName} · TZS ${s.priceTzs} · ${s.method} · until ${day(s.endsAt)}`));
-  $("visits").replaceChildren(); d.attendance.forEach((a) => line($("visits"), new Date(a.at).toLocaleString("en-GB")));
+  $("name").textContent = d.fullName; $("no").textContent = d.memberNo;
+  $("left").textContent = current ? Math.ceil((new Date(d.subscriptions[0].endsAt) - now) / 86400000) : "Inactive";
+  $("status").textContent = current ? `days left on your membership (${current.planName})` : "Renew at reception to train.";
+  $("qr").replaceChildren(); new QRCode($("qr"), { text: d.qr, width: 210, height: 210 });
+  table("subs", ["Plan", "TZS", "Paid by", "Ends"], d.subscriptions.map((s) => [s.planName, s.priceTzs.toLocaleString(), s.method, day(s.endsAt)]), "No payments yet.");
+  table("visits", ["Date", "Time"], d.attendance.map((a) => [day(a.at), new Date(a.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })]), "No visits yet. Show your card at reception.");
 }
 onSubmit("login", async (f) => signIn((await api("member/login", f)).token));
-onSubmit("activate", async (f) => { await api("member/activate", f); alert("Done. Now log in."); });
+onSubmit("activate", async (f) => { await api("member/activate", f); alert("Account activated. Now log in."); });
 if (token) { $("guest").hidden = true; $("app").hidden = false; load().catch((e) => alert(e.message)); setInterval(() => load().catch(() => {}), 30000); }
 </script>

@@ -22,5 +22,16 @@ function onSubmit(id, fn) {
 }
 function signIn(t) { sessionStorage.setItem(KEY, t); location.reload(); }
 function logout() { sessionStorage.removeItem(KEY); location.reload(); }
-const line = (parent, text) => parent.appendChild(Object.assign(document.createElement("p"), { textContent: text }));
-const day = (d) => new Date(d).toLocaleDateString("en-GB");
+const day = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const el = (tag, text, cls = "") => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+function table(id, heads, rows, empty) {
+  const t = el("table", ""), top = t.insertRow();
+  heads.forEach((h) => top.append(el("th", h)));
+  rows.forEach((cells) => { const tr = t.insertRow(); cells.forEach((c) => tr.insertCell().append(c)); });
+  $(id).replaceChildren(rows.length ? t : el("p", empty));
+}
+function toast(text) { $("toast").textContent = text; $("toast").hidden = false; setTimeout(() => ($("toast").hidden = true), 3000); }
+document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => {
+  document.querySelectorAll("[data-tab]").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
+}));
