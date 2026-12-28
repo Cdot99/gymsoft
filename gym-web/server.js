@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import express from "express";
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
@@ -62,14 +62,27 @@ app.post("/api/staff/plans", staff, async (req, res) => {
   const { name, priceTzs, days } = req.body ?? {};
   res.json(await db.plan.create({ data: { organizationId: res.locals.me.organizationId, name: text(name), priceTzs: int(priceTzs, 100_000_000), days: int(days, 3650) } }));
 });
-const newCode = () => randomBytes(5).toString("hex");
+const newCode = () => String(randomInt(100000, 1000000));
+const phoneOf = (v) => {
+  let d = text(v, 9).replace(/\D/g, "");
+  if (d.startsWith("0")) d = "255" + d.slice(1); else if (d.length === 9) d = "255" + d;
+  return "+" + d;
+};
+const byPhone = async (v) => {
+  const found = await db.member.findMany({ where: { phone: { endsWith: phoneOf(v).slice(-9) } }, take: 2 });
+  return found.length === 1 ? found[0] : null;
+};
+const perPhone = rateLimit({
+  windowMs: 900_000, limit: 5, skipSuccessfulRequests: true,
+  keyGenerator: (req) => String(req.body?.phone ?? "").replace(/\D/g, "").slice(-9),
+});
 app.post("/api/staff/members", staff, async (req, res) => {
   const code = newCode();
   const m = await db.member.create({ data: {
-    organizationId: res.locals.me.organizationId, fullName: text(req.body?.fullName, 2), phone: text(req.body.phone, 9),
+    organizationId: res.locals.me.organizationId, fullName: text(req.body?.fullName, 2), phone: phoneOf(req.body.phone),
     memberNo: `GM-${randomBytes(4).toString("hex").toUpperCase()}`, codeHash: sha(code),
   } });
-  res.json({ memberNo: m.memberNo, code });
+  res.json({ phone: m.phone, code });
 });
 const ownMember = async (res, id) =>
   (await db.member.findFirst({ where: { id: text(id), organizationId: res.locals.me.organizationId } })) ?? fail(404, "Member not found");
@@ -79,7 +92,7 @@ app.post("/api/staff/reset", staff, async (req, res) => {
     db.member.update({ where: { id: m.id }, data: { passwordHash: null, codeHash: sha(code) } }),
     db.session.deleteMany({ where: { kind: "member", subjectId: m.id } }),
   ]);
-  res.json({ memberNo: m.memberNo, code });
+  res.json({ phone: m.phone, code });
 });
 app.post("/api/staff/pay", staff, async (req, res) => {
   const m = await ownMember(res, req.body?.memberId);
@@ -115,18 +128,20 @@ app.post("/api/staff/checkin", staff, async (req, res) => {
   res.json({ name: m.fullName });
 });
 
-app.post("/api/member/activate", limit, async (req, res) => {
-  const password = text(req.body?.password, 8);
+app.post("/api/member/activate", limit, perPhone, async (req, res) => {
+  const password = String(req.body?.password ?? "").trim();
+  if (password.length < 4 || password.length > 10) fail(400, "Password must be 4 to 10 characters");
+  const m = await byPhone(req.body?.phone);
   const { count } = await db.member.updateMany({
-    where: { memberNo: text(req.body.memberNo).toUpperCase(), codeHash: sha(text(req.body.code)) },
+    where: { id: m?.id ?? "", codeHash: sha(text(req.body.code).toLowerCase()) },
     data: { passwordHash: await bcrypt.hash(password, 12), codeHash: null },
   });
-  if (!count) fail(400, "Wrong member number or code");
+  if (!count) fail(400, "Wrong phone number or code");
   res.json({ ok: true });
 });
-app.post("/api/member/login", limit, async (req, res) => {
-  const m = await db.member.findUnique({ where: { memberNo: text(req.body?.memberNo).toUpperCase() } });
-  if (!m?.passwordHash || !(await bcrypt.compare(text(req.body.password), m.passwordHash))) fail(401, "Wrong member number or password");
+app.post("/api/member/login", limit, perPhone, async (req, res) => {
+  const m = await byPhone(req.body?.phone);
+  if (!m?.passwordHash || !(await bcrypt.compare(text(req.body.password), m.passwordHash))) fail(401, "Wrong phone number or password");
   await startSession(res, "member", m.id);
 });
 app.get("/api/member/me", member, async (_req, res) => {

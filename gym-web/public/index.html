@@ -19,7 +19,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script>
 let data;
-const showCode = (r) => alert(`Give the member:\nNumber: ${r.memberNo}\nActivation code: ${r.code}\nSite: ${location.origin}/member.html`);
+const showCode = (r) => alert(`Give the member:\nPhone: ${r.phone}\nActivation code: ${r.code}\nSite: ${location.origin}/member.html`);
 const checkIn = async (value) => { toast("Checked in: " + (await api("staff/checkin", { value })).name); await load(); };
 const ends = (m) => m.subscriptions[0] && new Date(m.subscriptions[0].endsAt);
 const status = (m) => !ends(m) ? el("span", "No plan", "pill bad") : ends(m) > new Date() ? el("span", "Active", "pill") : el("span", "Expired", "pill bad");

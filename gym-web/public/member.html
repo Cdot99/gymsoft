@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>gymsoft | Member</title><link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
 <div class="auth" id="guest"><div class="brand"><img src="logo.svg" alt="">gymsoft</div>
-<form class="box" id="login"><h2>Member log in</h2><input name="memberNo" placeholder="Member number" required><input name="password" type="password" placeholder="Password" required><button class="go">Log in</button></form>
-<form class="box" id="activate"><h2>First time here?</h2><input name="memberNo" placeholder="Member number" required><input name="code" placeholder="Activation code" required><input name="password" type="password" minlength="8" placeholder="Choose a password (8+)" required><button>Activate account</button></form></div>
+<form class="box" id="login"><h2>Member log in</h2><input name="phone" type="tel" placeholder="Phone number, e.g. 0712345678" required><input name="password" type="password" maxlength="72" placeholder="Password" required><button class="go">Log in</button></form>
+<form class="box" id="activate"><h2>First time here?</h2><input name="phone" type="tel" placeholder="Phone number, e.g. 0712345678" required><input name="code" inputmode="numeric" placeholder="Activation code" required><input name="password" type="password" minlength="4" maxlength="10" placeholder="Choose a password (4 to 10)" required><button>Activate account</button></form></div>
 <div class="phone" id="app" hidden><div class="brand"><img src="logo.svg" alt="">gymsoft</div>
 <div data-panel="card"><div class="pass"><h2 id="name"></h2><div id="no"></div><div class="num" id="left"></div><div id="status"></div><div id="qr"></div></div></div>
 <div data-panel="pay" class="box" hidden><h2>Payments</h2><div class="scroll" id="subs"></div></div>
