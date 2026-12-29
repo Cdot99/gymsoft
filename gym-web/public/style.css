@@ -34,3 +34,18 @@ th{text-align:left;color:var(--mute);font-weight:500}th,td{padding:12px 10px;bor
 .shell{display:block}.shell nav{position:fixed;bottom:0;left:0;right:0;flex-direction:row;overflow-x:auto;padding:8px;z-index:5}
 .shell nav .brand{display:none}.shell nav button{width:auto;white-space:nowrap;flex:1}
 main{padding:16px 16px 90px}}
+
+/* Glassmorphism */
+:root{color-scheme:dark;--ink:#f3f7f4;--mute:#b4c2ba;--line:#ffffff2e;--card:#ffffff14;--green:#c6f432;--red:#c2453a}
+body{min-height:100vh;background:radial-gradient(circle at 12% 18%,#0b7a55 0,transparent 42%),radial-gradient(circle at 88% 12%,#6f8f12 0,transparent 36%),radial-gradient(circle at 70% 90%,#0d5c63 0,transparent 45%),#0d1412;background-attachment:fixed}
+.box,.stat,.pass,nav,.shell nav,#toast{background:var(--card);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);box-shadow:0 8px 32px #0005}
+.stat{border-bottom:4px solid #c6f432}
+input,select{background:#0000004d;border-color:var(--line);color:var(--ink)}
+input::placeholder{color:var(--mute)}
+option{background:#16211d;color:#f3f7f4}
+button{background:#ffffff24;border:1px solid var(--line);color:#fff}
+.go,nav button.on,.shell nav button.on{background:#c6f432;color:#14201a}
+nav button{border:0}
+.pill{background:#c6f43229;color:#d8ff66}
+.pill.bad{background:#ff6b5e33;color:#ffb4ad}
+#qr{background:#fff}
